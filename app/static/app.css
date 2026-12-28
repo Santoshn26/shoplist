@@ -895,6 +895,47 @@ button:active {
   font-variant-numeric: tabular-nums;
 }
 
+.gap-sim strong.warn {
+  color: var(--mc-orange-label);
+}
+
+.list-free-hint {
+  margin-top: 8px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: var(--mc-surface-inset);
+  border: var(--mc-border-cyan-soft);
+  font-size: 12px;
+  color: var(--mc-text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-variant-numeric: tabular-nums;
+}
+
+.list-free-hint strong {
+  color: var(--mc-sky-light);
+}
+
+.list-free-hint.reached {
+  background: var(--mc-surface-success);
+  border: var(--mc-border-green-soft);
+  color: var(--mc-green-soft);
+}
+
+.list-free-hint.reached strong {
+  color: var(--mc-green);
+}
+
+.progress-fill-list {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: rgba(125, 211, 252, 0.28);
+  transition: left var(--mc-dur-med) var(--mc-ease), width var(--mc-dur-med) var(--mc-ease);
+}
+
 .progress-track {
   margin-top: 12px;
   height: 10px;

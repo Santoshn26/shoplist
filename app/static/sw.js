@@ -1,4 +1,4 @@
-const CACHE = "shoplist-shell-v2";
+const CACHE = "shoplist-shell-v3";
 const SHELL = [
   "/static/theme.css",
   "/static/app.css",

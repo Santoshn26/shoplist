@@ -371,6 +371,24 @@
       incNote.classList.add("hidden");
     }
 
+    const freeHint = $("list-free-hint");
+    const target = Number(s.free_delivery_threshold ?? 0);
+    if ((s.active_count ?? 0) > 0 && target > 0) {
+      const rem = Number(s.remaining_for_free_delivery ?? Math.max(0, target - (s.est_total ?? 0)));
+      const est = fmtRupee(s.est_total ?? 0) || "₹0";
+      const tgt = fmtRupee(target) || "₹0";
+      if (rem > 0) {
+        freeHint.className = "list-free-hint";
+        freeHint.innerHTML = `<span>Free delivery at ${escapeHtml(tgt)} (${escapeHtml(est)} on list)</span><strong>${escapeHtml(fmtRupee(rem))} more to add</strong>`;
+      } else {
+        freeHint.className = "list-free-hint reached";
+        freeHint.innerHTML = `<span>Free delivery target (${escapeHtml(tgt)}) reached</span><strong>${escapeHtml(est)} on list ✓</strong>`;
+      }
+      freeHint.classList.remove("hidden");
+    } else {
+      freeHint.classList.add("hidden");
+    }
+
     const container = $("list-content");
     const nowItems = state.active.filter((i) => i.urgency === "now");
     const waitItems = state.active.filter((i) => i.urgency !== "now");
@@ -803,6 +821,9 @@
       cart,
       threshold,
       remaining,
+      list_priced_total: listPricedTotal,
+      all_items_projected_cart: allItemsCart,
+      remaining_after_list: remainingAfterList,
       selected_count: selectedCount,
       selected_priced_total: selectedSum,
       selected_unpriced_count: selectedUnpriced,
@@ -835,17 +856,36 @@
     }
 
     const simEl = $("gap-sim");
+    const simLbl = $("gap-sim-label");
+    const simVal = $("gap-sim-val");
+    simVal.classList.remove("warn");
     if (selectedCount > 0) {
       simEl.classList.remove("hidden");
+      simLbl.textContent = "With selected:";
       const simTag = selectedIsIncomplete ? " (+ unpriced)" : "";
-      $("gap-sim-val").textContent = projectedRemaining <= 0
+      simVal.textContent = projectedRemaining <= 0
         ? `${fmtRupee(projectedCart)} ✓ Free${simTag}`
         : `+${fmtRupee(selectedSum)} (${fmtRupee(projectedCart)})${simTag}`;
+    } else if (listPricedTotal > 0 && remaining > 0) {
+      simEl.classList.remove("hidden");
+      simLbl.textContent = `After list (${fmtRupee(listPricedTotal)}):`;
+      if (remainingAfterList > 0) {
+        simVal.textContent = `${fmtRupee(remainingAfterList)} more to add`;
+        simVal.classList.add("warn");
+      } else {
+        simVal.textContent = `${fmtRupee(allItemsCart)} ✓ Free`;
+      }
     } else {
       simEl.classList.add("hidden");
     }
 
+    const denom = threshold > 0 ? threshold : 1;
+    const listPct = selectedCount === 0 && listPricedTotal > 0
+      ? Math.min(100 - basePct, (listPricedTotal / denom) * 100)
+      : 0;
     $("progress-fill").style.width = `${basePct}%`;
+    $("progress-list-fill").style.left = `${basePct}%`;
+    $("progress-list-fill").style.width = `${listPct.toFixed(1)}%`;
     $("progress-preview").style.left = `${basePct}%`;
     $("progress-preview").style.width = `${projPct}%`;
 
@@ -854,6 +894,10 @@
       $("progress-right").textContent = projectedCart >= threshold
         ? `+${fmtRupee(selectedSum)} → ${fmtRupee(projectedOver)} over`
         : `+${fmtRupee(selectedSum)} → ${fmtRupee(projectedRemaining)} left`;
+    } else if (listPricedTotal > 0 && remaining > 0) {
+      $("progress-right").textContent = remainingAfterList > 0
+        ? `${fmtRupee(threshold)} − ${fmtRupee(allItemsCart)} = ${fmtRupee(remainingAfterList)} to add`
+        : `List covers it (${fmtRupee(allItemsCart)})`;
     } else {
       $("progress-right").textContent = "";
     }

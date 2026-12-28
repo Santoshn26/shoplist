@@ -95,3 +95,24 @@ def test_topup_cart_already_meets_threshold_or_zero_threshold():
     zero = compute_topup(items, cart=0, threshold=0)
     assert zero["remaining"] == 0.0
     assert zero["progress_pct"] == 100.0
+
+
+def test_remaining_after_all_list_items_math():
+    items = [
+        {"id": 1, "name": "Milk", "urgency": "wait", "approx_price": 30, "bought": False},
+        {"id": 2, "name": "Salt", "urgency": "wait", "approx_price": 10, "bought": False},
+    ]
+    stats = compute_list_stats(items, free_delivery_threshold=199)
+    assert stats["est_total"] == 40.0
+    assert stats["remaining_for_free_delivery"] == 159.0
+
+    top = compute_topup(items, cart=0, threshold=199)
+    assert top["list_priced_total"] == 40.0
+    assert top["all_items_projected_cart"] == 40.0
+    assert top["remaining_after_list"] == 159.0
+    assert top["over_after_list"] == 0.0
+
+    # With ₹100 already in cart + ₹40 on list = ₹140 -> ₹59 left
+    top2 = compute_topup(items, cart=100, threshold=199)
+    assert top2["all_items_projected_cart"] == 140.0
+    assert top2["remaining_after_list"] == 59.0

@@ -29,6 +29,7 @@ def compute_list_stats(items: list[dict[str, Any]], free_delivery_threshold: flo
     known_prices = [p for p in priced if p is not None]
     unpriced_count = len(active) - len(known_prices)
     est_total = round(sum(known_prices), 2)
+    safe_threshold = round(max(0.0, float(free_delivery_threshold)), 2)
 
     return {
         "active_count": len(active),
@@ -38,7 +39,8 @@ def compute_list_stats(items: list[dict[str, Any]], free_delivery_threshold: flo
         "priced_count": len(known_prices),
         "unpriced_count": unpriced_count,
         "is_incomplete": unpriced_count > 0,
-        "free_delivery_threshold": round(max(0.0, float(free_delivery_threshold)), 2),
+        "free_delivery_threshold": safe_threshold,
+        "remaining_for_free_delivery": round(max(0.0, safe_threshold - est_total), 2),
     }
 
 
@@ -101,6 +103,12 @@ def compute_topup(
             suggestions.append(item)
 
     unpriced_count = sum(1 for i in suggestions if i["approx_price"] is None)
+    list_priced_total = round(
+        sum(i["approx_price"] for i in suggestions if i["approx_price"] is not None), 2
+    )
+    all_items_projected_cart = round(safe_cart + list_priced_total, 2)
+    remaining_after_list = round(max(0.0, safe_threshold - all_items_projected_cart), 2)
+    over_after_list = round(max(0.0, all_items_projected_cart - safe_threshold), 2)
 
     selected_items = [i for i in suggestions if i.get("id") in selected]
     selected_priced = [i["approx_price"] for i in selected_items if i["approx_price"] is not None]
@@ -122,6 +130,10 @@ def compute_topup(
         "cart": safe_cart,
         "threshold": safe_threshold,
         "remaining": remaining,
+        "list_priced_total": list_priced_total,
+        "all_items_projected_cart": all_items_projected_cart,
+        "remaining_after_list": remaining_after_list,
+        "over_after_list": over_after_list,
         "selected_count": len(selected_items),
         "selected_priced_total": selected_priced_total,
         "selected_unpriced_count": selected_unpriced_count,
