@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07101f" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="ShopList" />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="apple-touch-icon" sizes="180x180" href="/static/icon-180.png" />
+  <link rel="icon" type="image/png" href="/static/icon-180.png" />
+  <title>ShopList</title>
+  <link rel="stylesheet" href="/static/theme.css" />
+  <link rel="stylesheet" href="/static/app.css" />
+</head>
+<body>
+
+  <!-- ══════════════ LOGIN VIEW ══════════════ -->
+  <section id="login-view" class="login-screen hidden">
+    <form id="login-form" class="login-card" autocomplete="on">
+      <div class="login-title">
+        <span class="brand-dot"></span>
+        <span>ShopList</span>
+      </div>
+      <p class="login-sub">Shared household shopping list · LAN only</p>
+      <div id="login-error" class="login-error hidden"></div>
+      <div class="field">
+        <label for="login-user">Username</label>
+        <input id="login-user" name="username" type="text" autocomplete="username" autocapitalize="none" required />
+      </div>
+      <div class="field">
+        <label for="login-pass">Password</label>
+        <input id="login-pass" name="password" type="password" autocomplete="current-password" required />
+      </div>
+      <button type="submit" class="btn-primary">Sign In</button>
+    </form>
+  </section>
+
+  <!-- ══════════════ MAIN APP SHELL ══════════════ -->
+  <div id="app-shell" class="app-shell hidden">
+
+    <header class="app-bar">
+      <div class="brand">
+        <span id="sync-dot" class="brand-dot" title="Synced"></span>
+        <span>ShopList</span>
+      </div>
+      <div class="app-bar-actions">
+        <button id="btn-set-label" class="icon-pill" type="button" title="Set your name for added by">
+          <span id="actor-label">Set name</span>
+        </button>
+        <button id="btn-copy-list" class="icon-pill" type="button" title="Copy list as text">
+          <svg viewBox="0 0 24 24"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>
+          <span>Copy</span>
+        </button>
+        <button id="btn-logout" class="icon-pill" type="button" title="Log out">
+          Out
+        </button>
+      </div>
+    </header>
+
+    <!-- ── TAB 1: LIST ── -->
+    <main id="view-list" class="view-wrap">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="hero-title">Shared List</div>
+          <div id="sync-status" class="hero-eyebrow">Live</div>
+        </div>
+        <div class="stats-3">
+          <div class="stat-tile">
+            <div class="stat-label">To Buy</div>
+            <div id="stat-total" class="stat-val cyan">0</div>
+          </div>
+          <div class="stat-tile orange">
+            <div class="stat-label">Now</div>
+            <div id="stat-now" class="stat-val orange">0</div>
+          </div>
+          <div class="stat-tile green">
+            <div class="stat-label">Est. Total</div>
+            <div id="stat-price" class="stat-val green">₹0</div>
+          </div>
+        </div>
+        <div id="list-incomplete-note" class="incomplete-note hidden"></div>
+      </div>
+
+      <!-- 5-second quick add (supports comma-separated multi-add & offline autocomplete) -->
+      <div class="quick-add-wrap">
+        <form id="quick-add-form" class="quick-add" autocomplete="off">
+          <input id="quick-input" type="text" placeholder="Add items (e.g. Milk, Dhania)…" maxlength="600" enterkeyhint="done" />
+          <button id="btn-open-add-sheet" class="btn-opts" type="button" aria-label="More options">⋯</button>
+          <button class="btn-add" type="submit">Add</button>
+        </form>
+        <div class="multi-hint">Tip: separate multiple items with commas · type 1–2 letters for suggestions</div>
+        <div id="typeahead" class="typeahead hidden" role="listbox" aria-label="Suggestions"></div>
+      </div>
+
+      <!-- Category filter chips -->
+      <div id="category-chips" class="chip-row">
+        <button class="chip active" data-cat="All" type="button">All</button>
+        <button class="chip" data-cat="Kitchen" type="button">Kitchen</button>
+        <button class="chip" data-cat="Groceries" type="button">Groceries</button>
+        <button class="chip" data-cat="Toiletries" type="button">Toiletries</button>
+        <button class="chip" data-cat="Household" type="button">Household</button>
+        <button class="chip" data-cat="Other" type="button">Other</button>
+      </div>
+
+      <!-- Active items (rendered by JS) -->
+      <div id="list-content"></div>
+
+      <!-- Collapsible recently bought -->
+      <div id="bought-drawer" class="hidden">
+        <button id="btn-toggle-bought" class="drawer-toggle" type="button">
+          <span id="bought-drawer-label">Recently Bought (0)</span>
+          <span id="bought-drawer-chevron">Show ▾</span>
+        </button>
+        <div id="bought-panel" class="hidden" style="margin-top:8px; display:flex; flex-direction:column; gap:8px;">
+          <div class="section-head" style="padding-top:0;">
+            <span class="section-label">Tap Re-add to bring back</span>
+            <button id="btn-clear-bought" class="text-action-btn danger" type="button">Clear All</button>
+          </div>
+          <div id="bought-list" class="item-list"></div>
+        </div>
+      </div>
+    </main>
+
+    <!-- ── TAB 2: STAPLES ── -->
+    <main id="view-staples" class="view-wrap hidden">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="hero-title">Staples</div>
+          <div class="hero-eyebrow">One-tap re-add</div>
+        </div>
+        <div style="display:flex; gap:8px; align-items:center;">
+          <input id="staples-search" type="text" placeholder="Filter staples…" style="flex:1; min-height:42px; padding:0 12px; border-radius:12px; background:var(--mc-surface-inset); border:var(--mc-border-cyan-soft); color:var(--mc-text-primary); font-size:16px; outline:none;" />
+          <button id="btn-new-staple" class="btn-add" type="button">+ New</button>
+        </div>
+      </div>
+
+      <div id="staples-content"></div>
+    </main>
+
+    <!-- ── TAB 3: TOP UP ── -->
+    <main id="view-topup" class="view-wrap hidden">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="hero-title">Top Up Cart</div>
+          <div class="hero-eyebrow">Free Delivery Target</div>
+        </div>
+
+        <div class="topup-inputs">
+          <div class="num-box">
+            <label for="topup-cart">Current Cart</label>
+            <div class="num-input-row">
+              <span class="num-prefix">₹</span>
+              <input id="topup-cart" type="number" inputmode="decimal" min="0" step="1" placeholder="0" />
+            </div>
+          </div>
+          <div class="num-box">
+            <label for="topup-threshold">Free Delivery At</label>
+            <div class="num-input-row">
+              <span class="num-prefix">₹</span>
+              <input id="topup-threshold" type="number" inputmode="decimal" min="0" step="1" value="299" />
+            </div>
+          </div>
+        </div>
+
+        <div class="preset-row">
+          <span class="preset-label">Presets</span>
+          <button class="chip" data-preset="199" type="button">₹199</button>
+          <button class="chip active" data-preset="299" type="button">₹299</button>
+          <button class="chip" data-preset="499" type="button">₹499</button>
+          <button class="chip" data-preset="999" type="button">₹999</button>
+        </div>
+
+        <div id="gap-banner" class="gap-banner">
+          <div>
+            <div id="gap-caption" class="gap-caption">Left for free delivery</div>
+            <div id="gap-amount" class="gap-amount">₹299</div>
+          </div>
+          <div id="gap-sim" class="gap-sim hidden">
+            <span>With selected:</span>
+            <strong id="gap-sim-val">₹0</strong>
+          </div>
+        </div>
+
+        <div class="progress-track">
+          <div id="progress-fill" class="progress-fill" style="width:0%"></div>
+          <div id="progress-preview" class="progress-fill-preview" style="left:0%; width:0%"></div>
+        </div>
+        <div class="progress-caption">
+          <span id="progress-left">Cart ₹0 (0%)</span>
+          <strong id="progress-right"></strong>
+        </div>
+        <div id="topup-incomplete-note" class="incomplete-note hidden"></div>
+      </div>
+
+      <div class="section-head">
+        <span class="section-label urgent">Suggested · Now First</span>
+        <span class="section-count">Tap to simulate</span>
+      </div>
+      <div id="topup-list" class="item-list"></div>
+
+      <button id="btn-commit-topup" class="btn-commit hidden" type="button"></button>
+    </main>
+
+    <!-- ── BOTTOM TAB BAR ── -->
+    <nav class="bottom-nav" aria-label="Main Navigation">
+      <button class="tab active" data-tab="list" type="button">
+        <svg viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></svg>
+        <span>List</span>
+      </button>
+      <button class="tab" data-tab="staples" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.2 21 12 17.77 5.8 21 7 14.14 2 9.27l7.1-1.01z"/></svg>
+        <span>Staples</span>
+      </button>
+      <button class="tab" data-tab="topup" type="button">
+        <svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7M4 21h16"/></svg>
+        <span>Top Up</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- ══════════════ TOAST / UNDO BAR ══════════════ -->
+  <div id="toast" class="toast hidden" role="status" aria-live="polite">
+    <span id="toast-msg"></span>
+    <button id="toast-action" class="toast-btn hidden" type="button"></button>
+  </div>
+
+  <!-- ══════════════ BOTTOM SHEET MODAL (Item / Staple) ══════════════ -->
+  <div id="sheet-backdrop" class="sheet-backdrop hidden">
+    <form id="sheet-form" class="sheet" autocomplete="off">
+      <div class="sheet-handle"></div>
+      <div class="sheet-head">
+        <div id="sheet-title" class="sheet-title">Add Item</div>
+        <button id="sheet-close" class="icon-pill" type="button">Close</button>
+      </div>
+
+      <div class="field">
+        <label for="f-name">Item Name *</label>
+        <input id="f-name" type="text" required maxlength="120" placeholder="e.g. Amul Taaza Milk" />
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="f-category">Category</label>
+          <select id="f-category">
+            <option value="Kitchen">Kitchen</option>
+            <option value="Groceries">Groceries</option>
+            <option value="Toiletries">Toiletries</option>
+            <option value="Household">Household</option>
+            <option value="Other" selected>Other</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="f-price">Approx Price (₹)</label>
+          <input id="f-price" type="number" inputmode="decimal" min="0" step="1" placeholder="Optional" />
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="f-qty">Quantity</label>
+        <input id="f-qty" type="text" maxlength="40" placeholder="e.g. 2 × 500ml, 1 kg" />
+      </div>
+
+      <div class="field">
+        <label>Urgency</label>
+        <div class="seg-toggle">
+          <button id="seg-wait" class="seg-btn active-wait" type="button">Can wait</button>
+          <button id="seg-now" class="seg-btn" type="button">Now · Urgent</button>
+        </div>
+      </div>
+
+      <label id="save-staple-row" class="check-row">
+        <input id="f-staple" type="checkbox" />
+        <span>Also save to Staples for one-tap re-add</span>
+      </label>
+
+      <div class="sheet-actions">
+        <button id="sheet-delete" class="btn-danger hidden" type="button">Delete</button>
+        <button id="sheet-save-staple-btn" class="btn-secondary hidden" type="button">Save Staple</button>
+        <button id="sheet-submit" class="btn-primary" type="submit" style="flex:1;">Save Item</button>
+      </div>
+    </form>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

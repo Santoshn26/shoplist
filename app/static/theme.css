@@ -1,0 +1,98 @@
+/* =====================================================================
+ * theme.css — Dark Navy & Cyan Design Tokens
+ * Single source of truth for all colors, surfaces, borders, glows,
+ * typography, radii, and spacing across ShopList.
+ * ===================================================================== */
+
+:root {
+  /* Background canvas */
+  --mc-bg-solid: #07101f;
+  --mc-bg-gradient: linear-gradient(160deg, #07101f 0%, #0c1525 60%, #091018 100%);
+  --mc-bg-nav: rgba(7, 16, 31, 0.92);
+  --mc-bg-backdrop: rgba(3, 8, 18, 0.72);
+
+  /* Card & surface fills */
+  --mc-surface-hero: rgba(8, 30, 50, 0.82);
+  --mc-surface-card: rgba(8, 30, 50, 0.75);
+  --mc-surface-card-soft: rgba(8, 30, 50, 0.70);
+  --mc-surface-inset: rgba(15, 23, 42, 0.80);
+  --mc-surface-success: rgba(10, 35, 25, 0.60);
+  --mc-surface-warm: rgba(25, 15, 5, 0.75);
+  --mc-surface-danger: rgba(45, 15, 15, 0.85);
+  --mc-surface-ghost: rgba(255, 255, 255, 0.03);
+  --mc-surface-cyan-tint: rgba(34, 211, 238, 0.14);
+  --mc-surface-cyan-strong: rgba(34, 211, 238, 0.20);
+  --mc-surface-orange-tint: rgba(251, 146, 60, 0.12);
+  --mc-surface-green-tint: rgba(74, 222, 128, 0.18);
+
+  /* Borders */
+  --mc-border-muted: 1px solid rgba(100, 116, 139, 0.25);
+  --mc-border-ghost: 1px solid rgba(255, 255, 255, 0.08);
+  --mc-border-hairline: 1px solid rgba(255, 255, 255, 0.06);
+  --mc-border-cyan-soft: 1px solid rgba(34, 211, 238, 0.20);
+  --mc-border-cyan: 1px solid rgba(34, 211, 238, 0.25);
+  --mc-border-cyan-active: rgba(34, 211, 238, 0.55);
+  --mc-border-green-soft: 1px solid rgba(74, 222, 128, 0.25);
+  --mc-border-green: 1px solid rgba(74, 222, 128, 0.35);
+  --mc-border-green-active: rgba(74, 222, 128, 0.52);
+  --mc-border-orange-soft: 1px solid rgba(251, 146, 60, 0.22);
+  --mc-border-orange: 1px solid rgba(251, 146, 60, 0.42);
+  --mc-border-orange-active: rgba(251, 146, 60, 0.55);
+  --mc-border-yellow-soft: 1px solid rgba(250, 204, 21, 0.22);
+  --mc-border-red: 1px solid rgba(239, 68, 68, 0.45);
+  --mc-border-red-active: rgba(239, 68, 68, 0.60);
+
+  /* Glows & shadows */
+  --mc-glow-hero: 0 0 28px rgba(34, 211, 238, 0.08);
+  --mc-glow-cyan: 0 0 22px rgba(34, 211, 238, 0.18);
+  --mc-glow-cyan-strong: 0 0 28px rgba(34, 211, 238, 0.25);
+  --mc-glow-green: 0 0 24px rgba(74, 222, 128, 0.20);
+  --mc-glow-orange: 0 0 18px rgba(251, 146, 60, 0.16);
+  --mc-glow-red: 0 0 22px rgba(239, 68, 68, 0.22);
+  --mc-shadow-nav: 0 -4px 28px rgba(0, 0, 0, 0.50), var(--mc-glow-hero);
+
+  /* Typography */
+  --mc-font: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --mc-text-primary: #e8f4fd;
+  --mc-text-secondary: #cbd5e1;
+  --mc-text-muted: #94a3b8;
+  --mc-text-subtle: #64748b;
+
+  /* Accent colors */
+  --mc-cyan: #22d3ee;
+  --mc-sky: #38bdf8;
+  --mc-sky-light: #7dd3fc;
+  --mc-green: #4ade80;
+  --mc-green-soft: #bbf7d0;
+  --mc-green-label: #86efac;
+  --mc-orange: #fb923c;
+  --mc-orange-soft: #fed7aa;
+  --mc-orange-label: #fdba74;
+  --mc-yellow: #facc15;
+  --mc-red: #ef4444;
+  --mc-red-soft: #fca5a5;
+
+  /* Radii */
+  --mc-radius-hero: 22px;
+  --mc-radius-card: 20px;
+  --mc-radius-item: 18px;
+  --mc-radius-nav: 16px;
+  --mc-radius-inset: 12px;
+  --mc-radius-tag: 6px;
+  --mc-radius-pill: 999px;
+
+  /* Spacing & sizing (iPhone-friendly) */
+  --mc-pad-page: 12px;
+  --mc-pad-hero: 14px 16px;
+  --mc-gap-xs: 6px;
+  --mc-gap-sm: 8px;
+  --mc-gap-md: 12px;
+  --mc-gap-lg: 16px;
+  --mc-tap-min: 44px;
+  --mc-max-width: 560px;
+
+  /* Motion */
+  --mc-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --mc-dur-fast: 140ms;
+  --mc-dur-med: 220ms;
+}
