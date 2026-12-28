@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="620" viewBox="0 0 390 620" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif">
+  <defs>
+    <linearGradient id="bg2" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#07101f"/>
+      <stop offset="60%" stop-color="#0c1525"/>
+      <stop offset="100%" stop-color="#091018"/>
+    </linearGradient>
+  </defs>
+  <rect width="390" height="620" rx="28" fill="url(#bg2)"/>
+  <circle cx="32" cy="34" r="5" fill="#22d3ee"/>
+  <text x="46" y="39" fill="#e8f4fd" font-size="17" font-weight="600">ShopList</text>
+  <text x="366" y="38" text-anchor="end" fill="#7dd3fc" font-size="11" font-weight="600">DEMO DATA · TOP UP</text>
+  <rect x="16" y="56" width="358" height="218" rx="20" fill="#081e32" fill-opacity="0.86" stroke="#22d3ee" stroke-opacity="0.28"/>
+  <text x="32" y="84" fill="#e8f4fd" font-size="18" font-weight="600">Top Up Cart</text>
+  <rect x="30" y="98" width="160" height="54" rx="12" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.45"/>
+  <text x="42" y="114" fill="#94a3b8" font-size="9" font-weight="600">CURRENT CART</text>
+  <text x="42" y="140" fill="#e8f4fd" font-size="20" font-weight="700">₹184</text>
+  <rect x="200" y="98" width="160" height="54" rx="12" fill="#0f172a" stroke="#22d3ee" stroke-opacity="0.22"/>
+  <text x="212" y="114" fill="#94a3b8" font-size="9" font-weight="600">FREE DELIVERY AT</text>
+  <text x="212" y="140" fill="#e8f4fd" font-size="20" font-weight="700">₹299</text>
+  <rect x="30" y="162" width="330" height="52" rx="12" fill="#190f05" stroke="#fb923c" stroke-opacity="0.45"/>
+  <text x="42" y="180" fill="#fed7aa" font-size="10">Left after priced items selected</text>
+  <text x="42" y="204" fill="#fb923c" font-size="22" font-weight="700">₹59</text>
+  <text x="348" y="184" text-anchor="end" fill="#94a3b8" font-size="10">With 2 selected:</text>
+  <text x="348" y="202" text-anchor="end" fill="#4ade80" font-size="12" font-weight="700">+₹56 (₹240) (+ unpriced)</text>
+  <rect x="30" y="226" width="330" height="10" rx="5" fill="#0f172a"/>
+  <rect x="30" y="226" width="202.9" height="10" rx="5" fill="#22d3ee"/>
+  <rect x="232.9" y="226" width="61.7" height="10" rx="5" fill="#4ade80"/>
+  <text x="30" y="256" fill="#fdba74" font-size="11">Estimate incomplete · 1 item has no price (1 selected)</text>
+  <text x="22" y="298" fill="#fdba74" font-size="11" font-weight="600">SUGGESTED · NOW FIRST</text>
+  
+  <rect x="20" y="312" width="350" height="58" rx="16" fill="#0a2319" fill-opacity="0.86" stroke="#4ade80" stroke-opacity="0.45"/>
+  <circle cx="44" cy="341" r="11" fill="#4ade80" fill-opacity="0.22" stroke="#4ade80" stroke-width="2"/>
+  <text x="66" y="337" fill="#e8f4fd" font-size="14" font-weight="600">Milk</text>
+  <text x="66" y="355" fill="#94a3b8" font-size="11">NOW · Groceries · by Alex</text>
+  <text x="352" y="345" text-anchor="end" fill="#4ade80" font-size="14" font-weight="600">+₹56</text>
+  <rect x="20" y="380" width="350" height="58" rx="16" fill="#0a2319" fill-opacity="0.86" stroke="#4ade80" stroke-opacity="0.45"/>
+  <circle cx="44" cy="409" r="11" fill="#4ade80" fill-opacity="0.22" stroke="#4ade80" stroke-width="2"/>
+  <text x="66" y="405" fill="#e8f4fd" font-size="14" font-weight="600">Coriander</text>
+  <text x="66" y="423" fill="#94a3b8" font-size="11">NOW · Groceries · by Sam</text>
+  <text x="352" y="413" text-anchor="end" fill="#64748b" font-size="12" font-weight="600">no price</text>
+  <rect x="20" y="448" width="350" height="58" rx="16" fill="#081e32" fill-opacity="0.86" stroke="#22d3ee" stroke-opacity="0.45"/>
+  <circle cx="44" cy="477" r="11" fill="none" fill-opacity="0.22" stroke="#22d3ee" stroke-width="2"/>
+  <text x="66" y="473" fill="#e8f4fd" font-size="14" font-weight="600">AA Batteries</text>
+  <text x="66" y="491" fill="#94a3b8" font-size="11">BEST FIT · Household · by Siri</text>
+  <text x="352" y="481" text-anchor="end" fill="#7dd3fc" font-size="14" font-weight="600">₹120</text>
+  <rect x="20" y="516" width="350" height="58" rx="16" fill="#081e32" fill-opacity="0.86" stroke="#22d3ee" stroke-opacity="0.45"/>
+  <circle cx="44" cy="545" r="11" fill="none" fill-opacity="0.22" stroke="#22d3ee" stroke-width="2"/>
+  <text x="66" y="541" fill="#e8f4fd" font-size="14" font-weight="600">Basmati Rice</text>
+  <text x="66" y="559" fill="#94a3b8" font-size="11">Kitchen · Kitchen · by Alex</text>
+  <text x="352" y="549" text-anchor="end" fill="#7dd3fc" font-size="14" font-weight="600">₹149</text>
+</svg>
