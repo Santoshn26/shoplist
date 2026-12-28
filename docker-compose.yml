@@ -1,0 +1,31 @@
+services:
+  shoplist:
+    build:
+      context: .
+      network: host
+    container_name: shoplist
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      - DB_PATH=/data/shoplist.db
+    ports:
+      # Defaults to localhost; set BIND_ADDR in .env for private LAN binding
+      - "${BIND_ADDR:-127.0.0.1}:${PORT:-3040}:3040"
+    volumes:
+      - shoplist_data:/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:3040/health', timeout=3).read()"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  shoplist_data:
+    name: shoplist_data
