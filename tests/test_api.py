@@ -154,3 +154,58 @@ def test_multi_user_env_var_login(tmp_path, monkeypatch):
         assert tc.post("/api/login", json={"username": "alex", "password": "pass-a"}).status_code == 200
         assert tc.post("/api/login", json={"username": "sam", "password": "pass-b"}).status_code == 200
         assert tc.post("/api/login", json={"username": "sam", "password": "wrong"}).status_code == 401
+
+
+def test_orders_pending_completed_reopen_and_readd(client):
+    _login(client)
+    r1 = client.post("/api/items", json={"name": "Milk", "approx_price": 30}, headers={"X-User-Label": "Alex"})
+    r2 = client.post("/api/items", json={"name": "Coriander"}, headers={"X-User-Label": "Sam"})
+    id1, id2 = r1.json()["item"]["id"], r2.json()["item"]["id"]
+
+    # Create pending order from both active items
+    v_before = client.get("/api/version").json()["version"]
+    oc = client.post(
+        "/api/orders",
+        json={"title": "Blinkit Run", "item_ids": [id1, id2], "status": "pending", "mark_bought": True},
+        headers={"X-User-Label": "Alex"},
+    )
+    assert oc.status_code == 201
+    order = oc.json()["order"]
+    assert order["title"] == "Blinkit Run"
+    assert order["status"] == "pending"
+    assert order["item_count"] == 2
+    assert order["total_amount"] == 30.0
+    assert order["unpriced_count"] == 1
+    assert order["is_incomplete"] is True
+    assert order["created_by"] == "Alex"
+    assert oc.json()["version"] > v_before
+
+    # Active list should now be empty (items moved to bought)
+    assert client.get("/api/items").json()["stats"]["active_count"] == 0
+
+    oid = order["id"]
+    # Mark Completed
+    done = client.patch(f"/api/orders/{oid}", json={"status": "completed"}, headers={"X-User-Label": "Sam"})
+    assert done.status_code == 200
+    assert done.json()["order"]["status"] == "completed"
+    assert done.json()["order"]["completed_by"] == "Sam"
+    assert done.json()["order"]["completed_at"] is not None
+
+    orders_resp = client.get("/api/orders").json()
+    assert orders_resp["pending_count"] == 0
+    assert orders_resp["completed_count"] == 1
+
+    # Reopen back to Pending
+    reopen = client.patch(f"/api/orders/{oid}", json={"status": "pending"})
+    assert reopen.json()["order"]["status"] == "pending"
+    assert reopen.json()["order"]["completed_at"] is None
+
+    # Re-add items from order back to active list
+    readd = client.post(f"/api/orders/{oid}/readd", headers={"X-User-Label": "Sam"})
+    assert readd.status_code == 200
+    assert len(readd.json()["added"]) == 2
+    assert client.get("/api/items").json()["stats"]["active_count"] == 2
+
+    # Delete order record
+    assert client.delete(f"/api/orders/{oid}").status_code == 200
+    assert client.get("/api/orders").json()["pending_count"] == 0

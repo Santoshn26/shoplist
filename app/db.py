@@ -137,6 +137,39 @@ def init_db() -> None:
                 key TEXT PRIMARY KEY,
                 value TEXT NOT NULL
             );
+
+            CREATE TABLE IF NOT EXISTS orders (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                title TEXT NOT NULL,
+                status TEXT NOT NULL DEFAULT 'pending',
+                item_count INTEGER NOT NULL DEFAULT 0,
+                priced_count INTEGER NOT NULL DEFAULT 0,
+                unpriced_count INTEGER NOT NULL DEFAULT 0,
+                total_amount REAL NOT NULL DEFAULT 0,
+                is_incomplete INTEGER NOT NULL DEFAULT 0,
+                created_by TEXT NOT NULL DEFAULT 'web',
+                completed_by TEXT,
+                created_at TEXT NOT NULL,
+                completed_at TEXT
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_orders_status_created
+                ON orders (status, created_at DESC);
+
+            CREATE TABLE IF NOT EXISTS order_items (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                order_id INTEGER NOT NULL,
+                name TEXT NOT NULL,
+                category TEXT NOT NULL DEFAULT 'Other',
+                quantity TEXT,
+                approx_price REAL,
+                urgency TEXT NOT NULL DEFAULT 'wait',
+                added_by TEXT NOT NULL DEFAULT 'web',
+                FOREIGN KEY (order_id) REFERENCES orders(id) ON DELETE CASCADE
+            );
+
+            CREATE INDEX IF NOT EXISTS idx_order_items_order_id
+                ON order_items (order_id);
             """
         )
 

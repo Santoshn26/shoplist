@@ -44,6 +44,20 @@ def compute_list_stats(items: list[dict[str, Any]], free_delivery_threshold: flo
     }
 
 
+def compute_order_summary(order_items: list[dict[str, Any]]) -> dict[str, Any]:
+    """Compute exact item count, priced total, and completeness for an order."""
+    priced = [_to_price(i.get("approx_price")) for i in order_items]
+    known = [p for p in priced if p is not None]
+    unpriced_count = len(order_items) - len(known)
+    return {
+        "item_count": len(order_items),
+        "priced_count": len(known),
+        "unpriced_count": unpriced_count,
+        "total_amount": round(sum(known), 2),
+        "is_incomplete": unpriced_count > 0,
+    }
+
+
 def compute_topup(
     items: list[dict[str, Any]],
     cart: float,

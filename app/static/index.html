@@ -108,6 +108,12 @@
       <!-- Active items (rendered by JS) -->
       <div id="list-content"></div>
 
+      <!-- Quick order actions when list has active items -->
+      <div id="list-order-bar" class="inline-order-bar hidden">
+        <button id="btn-list-save-pending" class="btn-secondary" type="button">Save as Pending Order</button>
+        <button id="btn-list-complete-order" class="btn-commit" type="button">Complete Order</button>
+      </div>
+
       <!-- Collapsible recently bought -->
       <div id="bought-drawer" class="hidden">
         <button id="btn-toggle-bought" class="drawer-toggle" type="button">
@@ -202,7 +208,44 @@
       </div>
       <div id="topup-list" class="item-list"></div>
 
-      <button id="btn-commit-topup" class="btn-commit hidden" type="button"></button>
+      <div id="topup-actions" class="hidden" style="display:flex; flex-direction:column; gap:8px;">
+        <div class="inline-order-bar">
+          <button id="btn-topup-pending" class="btn-secondary" type="button"></button>
+          <button id="btn-topup-complete" class="btn-commit" type="button"></button>
+        </div>
+        <button id="btn-commit-topup" class="text-action-btn" type="button" style="text-align:center;">Just mark selected as bought</button>
+      </div>
+    </main>
+
+    <!-- ── TAB 4: ORDERS ── -->
+    <main id="view-orders" class="view-wrap hidden">
+      <div class="hero">
+        <div class="hero-top">
+          <div class="hero-title">Orders</div>
+          <div class="hero-eyebrow">Pending &amp; Completed</div>
+        </div>
+        <div class="stats-3">
+          <div class="stat-tile orange">
+            <div class="stat-label">Pending</div>
+            <div id="orders-stat-pending" class="stat-val orange">0</div>
+          </div>
+          <div class="stat-tile green">
+            <div class="stat-label">Completed</div>
+            <div id="orders-stat-completed" class="stat-val green">0</div>
+          </div>
+          <div class="stat-tile">
+            <div class="stat-label">Last Order</div>
+            <div id="orders-stat-last" class="stat-val cyan">—</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="seg-toggle">
+        <button id="orders-tab-pending" class="seg-btn active-now" type="button">Pending (0)</button>
+        <button id="orders-tab-completed" class="seg-btn" type="button">Completed (0)</button>
+      </div>
+
+      <div id="orders-content" class="item-list"></div>
     </main>
 
     <!-- ── BOTTOM TAB BAR ── -->
@@ -218,6 +261,11 @@
       <button class="tab" data-tab="topup" type="button">
         <svg viewBox="0 0 24 24"><path d="M12 3v18M5 10l7-7 7 7M4 21h16"/></svg>
         <span>Top Up</span>
+      </button>
+      <button class="tab" data-tab="orders" type="button">
+        <svg viewBox="0 0 24 24"><path d="M6 2h12v20l-3-2-3 2-3-2-3 2V2z"/><path d="M9 7h6M9 11h6M9 15h4"/></svg>
+        <span>Orders</span>
+        <span id="orders-nav-badge" class="tab-badge hidden">0</span>
       </button>
     </nav>
   </div>

@@ -24,6 +24,9 @@
       free_delivery_threshold: 299,
     },
     boughtOpen: false,
+    ordersPending: [],
+    ordersCompleted: [],
+    ordersFilter: "pending",
     topupCart: parseFloat(localStorage.getItem(LAST_CART_KEY) || "") || 0,
     topupThreshold: 299,
     topupData: null,
@@ -201,9 +204,11 @@
     $("view-list").classList.toggle("hidden", tab !== "list");
     $("view-staples").classList.toggle("hidden", tab !== "staples");
     $("view-topup").classList.toggle("hidden", tab !== "topup");
+    $("view-orders").classList.toggle("hidden", tab !== "orders");
 
     if (tab === "staples") loadStaples();
     if (tab === "topup") loadTopup();
+    if (tab === "orders") loadOrders();
     window.scrollTo({ top: 0, behavior: "instant" });
   }
 
@@ -269,7 +274,7 @@
   }
 
   async function refreshAll() {
-    await Promise.all([loadItems(), loadStaples()]);
+    await Promise.all([loadItems(), loadStaples(), loadOrders()]);
     if (state.tab === "topup") await loadTopup();
   }
 
@@ -280,7 +285,7 @@
       const res = await api("/api/version");
       if (state.lastVersion !== null && res.version !== state.lastVersion) {
         state.lastVersion = res.version;
-        await loadItems({ quiet: true });
+        await Promise.all([loadItems({ quiet: true }), loadOrders()]);
         if (state.tab === "staples") await loadStaples();
         if (state.tab === "topup") await loadTopup();
       } else {
@@ -427,6 +432,9 @@
       }
     }
     container.innerHTML = html;
+
+    // Show quick order actions whenever there are active items
+    $("list-order-bar").classList.toggle("hidden", !state.active.length);
 
     // Recently bought drawer
     const drawer = $("bought-drawer");
@@ -946,12 +954,13 @@
       }).join("");
     }
 
-    const commitBtn = $("btn-commit-topup");
+    const actionsBox = $("topup-actions");
     if (selectedCount > 0) {
-      commitBtn.classList.remove("hidden");
-      commitBtn.textContent = `Mark ${selectedCount} Selected as Bought`;
+      actionsBox.classList.remove("hidden");
+      $("btn-topup-pending").textContent = `Pending Order (${selectedCount})`;
+      $("btn-topup-complete").textContent = `Complete Order (${selectedCount})`;
     } else {
-      commitBtn.classList.add("hidden");
+      actionsBox.classList.add("hidden");
     }
 
     updatePresetChips();
@@ -1030,6 +1039,221 @@
       });
     } catch (err) {
       showToast(err.message, { kind: "err" });
+    }
+  });
+
+  // ── Orders (Pending / Completed Log) ───────────────────────
+  function fmtOrderTime(iso) {
+    if (!iso) return "";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return iso.slice(0, 10);
+    return d.toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
+  }
+
+  async function loadOrders() {
+    try {
+      const data = await api("/api/orders");
+      state.ordersPending = data.pending || [];
+      state.ordersCompleted = data.completed || [];
+      renderOrders();
+    } catch (_) { /* ignore */ }
+  }
+
+  function renderOrders() {
+    const pCount = state.ordersPending.length;
+    const cCount = state.ordersCompleted.length;
+
+    $("orders-stat-pending").textContent = String(pCount);
+    $("orders-stat-completed").textContent = String(cCount);
+    const latest = state.ordersPending[0] || state.ordersCompleted[0];
+    $("orders-stat-last").textContent = latest
+      ? (latest.priced_count > 0 ? fmtRupee(latest.total_amount) : "no price")
+      : "—";
+
+    const badge = $("orders-nav-badge");
+    badge.textContent = String(pCount);
+    badge.classList.toggle("hidden", pCount === 0);
+
+    const pBtn = $("orders-tab-pending");
+    const cBtn = $("orders-tab-completed");
+    pBtn.textContent = `Pending (${pCount})`;
+    cBtn.textContent = `Completed (${cCount})`;
+    pBtn.classList.toggle("active-now", state.ordersFilter === "pending");
+    cBtn.classList.toggle("active-wait", state.ordersFilter === "completed");
+
+    const orders = state.ordersFilter === "pending" ? state.ordersPending : state.ordersCompleted;
+    const wrap = $("orders-content");
+    if (!orders.length) {
+      wrap.innerHTML = `
+        <div class="empty-card">
+          <strong>No ${state.ordersFilter} orders</strong>
+          <p>${state.ordersFilter === "pending"
+            ? "Use Save as Pending Order from the List or Top Up tab when you place an order."
+            : "Tap Mark Completed on a pending order or Complete Order directly from the list."}</p>
+        </div>
+      `;
+      return;
+    }
+
+    wrap.innerHTML = orders.map((o) => {
+      const isDone = o.status === "completed";
+      const totalLabel = o.priced_count > 0 ? fmtRupee(o.total_amount) : "no price";
+      const incText = o.is_incomplete ? ` · ${o.unpriced_count} no price` : "";
+      const metaText = isDone
+        ? `Completed ${fmtOrderTime(o.completed_at)} by ${escapeHtml(o.completed_by || o.created_by)}`
+        : `Created ${fmtOrderTime(o.created_at)} by ${escapeHtml(o.created_by)}`;
+
+      const rowsHtml = (o.items || []).map((it) => {
+        const qty = it.quantity ? ` (${escapeHtml(it.quantity)})` : "";
+        const priceHtml = it.approx_price != null
+          ? `<span class="order-item-price">${escapeHtml(fmtRupee(it.approx_price))}</span>`
+          : `<span class="order-item-price no-price">no price</span>`;
+        return `<div class="order-item-row"><span>${escapeHtml(it.name)}${qty}</span>${priceHtml}</div>`;
+      }).join("");
+
+      const actionsHtml = isDone
+        ? `
+          <button class="btn-primary" type="button" data-order-readd="${o.id}">Re-add to List</button>
+          <button class="btn-secondary" type="button" data-order-reopen="${o.id}">Reopen</button>
+          <button class="btn-danger" type="button" data-order-del="${o.id}">Delete</button>
+        `
+        : `
+          <button class="btn-commit" type="button" data-order-complete="${o.id}">Mark Completed</button>
+          <button class="btn-danger" type="button" data-order-del="${o.id}">Delete</button>
+        `;
+
+      return `
+        <div class="order-card ${isDone ? "completed" : ""}">
+          <div class="order-head">
+            <div>
+              <div class="order-title">${escapeHtml(o.title)}</div>
+              <div class="order-meta">${metaText}</div>
+            </div>
+            <div>
+              <div class="order-total">${escapeHtml(totalLabel)}</div>
+              <div class="order-total-sub">${o.item_count} ${o.item_count === 1 ? "item" : "items"}${escapeHtml(incText)}</div>
+            </div>
+          </div>
+          <div class="order-items-box">${rowsHtml}</div>
+          <div class="order-actions">${actionsHtml}</div>
+        </div>
+      `;
+    }).join("");
+  }
+
+  async function createOrderFromItems({ itemIds = null, status = "pending" } = {}) {
+    const label = status === "completed" ? "Complete Order" : "Save Pending Order";
+    const defaultTitle = `Order · ${new Date().toLocaleDateString(undefined, { day: "numeric", month: "short" })}`;
+    const title = prompt(`${label} — optional store/note (e.g. Blinkit, Zepto):`, defaultTitle);
+    if (title === null) return;
+
+    try {
+      const payload = { title: title.trim() || defaultTitle, status, mark_bought: true };
+      if (itemIds && itemIds.length) payload.item_ids = itemIds;
+      await api("/api/orders", { method: "POST", body: JSON.stringify(payload) });
+      state.topupSelected.clear();
+      state.ordersFilter = status;
+      await Promise.all([loadItems({ quiet: true }), loadOrders()]);
+      if (state.tab === "topup") await loadTopup();
+      showToast(status === "completed" ? "Order saved to Completed" : "Order saved to Pending", {
+        actionLabel: "View",
+        onAction: () => switchTab("orders"),
+      });
+    } catch (err) {
+      showToast(err.message, { kind: "err" });
+    }
+  }
+
+  $("btn-list-save-pending").addEventListener("click", () => {
+    const ids = state.active.map((i) => i.id);
+    if (!ids.length) return;
+    createOrderFromItems({ itemIds: ids, status: "pending" });
+  });
+
+  $("btn-list-complete-order").addEventListener("click", () => {
+    const ids = state.active.map((i) => i.id);
+    if (!ids.length) return;
+    createOrderFromItems({ itemIds: ids, status: "completed" });
+  });
+
+  $("btn-topup-pending").addEventListener("click", () => {
+    const ids = Array.from(state.topupSelected);
+    if (!ids.length) return;
+    createOrderFromItems({ itemIds: ids, status: "pending" });
+  });
+
+  $("btn-topup-complete").addEventListener("click", () => {
+    const ids = Array.from(state.topupSelected);
+    if (!ids.length) return;
+    createOrderFromItems({ itemIds: ids, status: "completed" });
+  });
+
+  $("orders-tab-pending").addEventListener("click", () => {
+    state.ordersFilter = "pending";
+    renderOrders();
+  });
+
+  $("orders-tab-completed").addEventListener("click", () => {
+    state.ordersFilter = "completed";
+    renderOrders();
+  });
+
+  $("orders-content").addEventListener("click", async (e) => {
+    const doneBtn = e.target.closest("[data-order-complete]");
+    if (doneBtn) {
+      const id = Number(doneBtn.dataset.orderComplete);
+      try {
+        await api(`/api/orders/${id}`, { method: "PATCH", body: JSON.stringify({ status: "completed" }) });
+        await loadOrders();
+        showToast("Order marked completed");
+      } catch (err) {
+        showToast(err.message, { kind: "err" });
+      }
+      return;
+    }
+
+    const reopenBtn = e.target.closest("[data-order-reopen]");
+    if (reopenBtn) {
+      const id = Number(reopenBtn.dataset.orderReopen);
+      try {
+        await api(`/api/orders/${id}`, { method: "PATCH", body: JSON.stringify({ status: "pending" }) });
+        await loadOrders();
+        showToast("Order moved back to Pending");
+      } catch (err) {
+        showToast(err.message, { kind: "err" });
+      }
+      return;
+    }
+
+    const readdBtn = e.target.closest("[data-order-readd]");
+    if (readdBtn) {
+      const id = Number(readdBtn.dataset.orderReadd);
+      try {
+        const res = await api(`/api/orders/${id}/readd`, { method: "POST" });
+        await loadItems({ quiet: true });
+        const addedLen = (res.added || []).length;
+        const dupLen = (res.duplicates || []).length;
+        showToast(`Re-added ${addedLen} item${addedLen === 1 ? "" : "s"}${dupLen ? ` (${dupLen} already on list)` : ""}`, {
+          actionLabel: "List",
+          onAction: () => switchTab("list"),
+        });
+      } catch (err) {
+        showToast(err.message, { kind: "err" });
+      }
+      return;
+    }
+
+    const delBtn = e.target.closest("[data-order-del]");
+    if (delBtn) {
+      const id = Number(delBtn.dataset.orderDel);
+      if (!confirm("Delete this order record?")) return;
+      try {
+        await api(`/api/orders/${id}`, { method: "DELETE" });
+        await loadOrders();
+        showToast("Order deleted");
+      } catch (err) {
+        showToast(err.message, { kind: "err" });
+      }
     }
   });
 

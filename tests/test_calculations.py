@@ -1,6 +1,6 @@
 """Unit tests for pure list & Top Up calculations (no DB or HTTP required)."""
 
-from app.calculations import compute_list_stats, compute_topup
+from app.calculations import compute_list_stats, compute_order_summary, compute_topup
 
 
 def test_list_stats_counts_and_totals_exclude_bought():
@@ -116,3 +116,18 @@ def test_remaining_after_all_list_items_math():
     top2 = compute_topup(items, cart=100, threshold=199)
     assert top2["all_items_projected_cart"] == 140.0
     assert top2["remaining_after_list"] == 59.0
+
+
+def test_order_summary_exact_math():
+    summary = compute_order_summary(
+        [
+            {"name": "Milk", "approx_price": 30},
+            {"name": "Salt", "approx_price": 10},
+            {"name": "Coriander", "approx_price": None},
+        ]
+    )
+    assert summary["item_count"] == 3
+    assert summary["priced_count"] == 2
+    assert summary["unpriced_count"] == 1
+    assert summary["total_amount"] == 40.0
+    assert summary["is_incomplete"] is True

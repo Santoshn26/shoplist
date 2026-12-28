@@ -19,7 +19,7 @@ from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
-from app.calculations import compute_list_stats, compute_topup
+from app.calculations import compute_list_stats, compute_order_summary, compute_topup
 from app.db import (
     CATEGORIES,
     bump_version,
@@ -243,6 +243,18 @@ class StapleCreate(BaseModel):
 
 class SettingsUpdate(BaseModel):
     free_delivery_threshold: float = Field(..., ge=0, le=100000)
+
+
+class OrderCreateBody(BaseModel):
+    title: str | None = Field(default=None, max_length=80)
+    item_ids: list[int] | None = None
+    status: str = "pending"
+    mark_bought: bool = True
+
+
+class OrderUpdateBody(BaseModel):
+    status: str | None = None
+    title: str | None = Field(default=None, max_length=80)
 
 
 # ── App Lifecycle ────────────────────────────────────────────────────
@@ -900,6 +912,211 @@ def delete_staple(staple_id: int, _: str = Depends(require_session)):
             raise HTTPException(status_code=404, detail="Staple not found")
         version = bump_version(conn)
     return {"deleted": True, "id": staple_id, "version": version}
+
+
+# ── Orders (Pending / Completed Log) ─────────────────────────────────
+
+def _fetch_order_with_items(conn, order_id: int) -> dict[str, Any] | None:
+    row = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+    if not row:
+        return None
+    d = dict(row)
+    d["is_incomplete"] = bool(d["is_incomplete"])
+    item_rows = conn.execute(
+        "SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC",
+        (order_id,),
+    ).fetchall()
+    d["items"] = [dict(r) for r in item_rows]
+    return d
+
+
+@app.get("/api/orders")
+def list_orders(_: str = Depends(require_session)):
+    with db_session() as conn:
+        order_rows = conn.execute(
+            "SELECT * FROM orders ORDER BY id DESC LIMIT 100"
+        ).fetchall()
+        pending: list[dict[str, Any]] = []
+        completed: list[dict[str, Any]] = []
+        for r in order_rows:
+            d = dict(r)
+            d["is_incomplete"] = bool(d["is_incomplete"])
+            item_rows = conn.execute(
+                "SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC",
+                (r["id"],),
+            ).fetchall()
+            d["items"] = [dict(ir) for ir in item_rows]
+            if d["status"] == "completed":
+                completed.append(d)
+            else:
+                pending.append(d)
+        return {
+            "pending": pending,
+            "completed": completed,
+            "pending_count": len(pending),
+            "completed_count": len(completed),
+            "version": get_version(conn),
+        }
+
+
+@app.post("/api/orders", status_code=status.HTTP_201_CREATED)
+def create_order(body: OrderCreateBody, request: Request, actor: str = Depends(require_session)):
+    order_status = "completed" if body.status.strip().lower() == "completed" else "pending"
+    who = _resolve_actor(None, request, actor)
+    now = utc_now_iso()
+
+    with db_session() as conn:
+        if body.item_ids:
+            placeholders = ",".join("?" for _ in body.item_ids)
+            item_rows = conn.execute(
+                f"SELECT * FROM items WHERE id IN ({placeholders}) ORDER BY CASE WHEN urgency = 'now' THEN 0 ELSE 1 END, id ASC",
+                tuple(body.item_ids),
+            ).fetchall()
+        else:
+            item_rows = conn.execute(
+                "SELECT * FROM items WHERE bought = 0 ORDER BY CASE WHEN urgency = 'now' THEN 0 ELSE 1 END, id ASC"
+            ).fetchall()
+
+        if not item_rows:
+            raise HTTPException(status_code=422, detail="No items to include in the order")
+
+        items_list = [dict(r) for r in item_rows]
+        summary = compute_order_summary(items_list)
+        title = _clean_text(body.title, 80) or f"Order · {now[:10]}"
+
+        cur = conn.execute(
+            """
+            INSERT INTO orders (
+                title, status, item_count, priced_count, unpriced_count,
+                total_amount, is_incomplete, created_by, completed_by, created_at, completed_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (
+                title,
+                order_status,
+                summary["item_count"],
+                summary["priced_count"],
+                summary["unpriced_count"],
+                summary["total_amount"],
+                1 if summary["is_incomplete"] else 0,
+                who,
+                who if order_status == "completed" else None,
+                now,
+                now if order_status == "completed" else None,
+            ),
+        )
+        order_id = cur.lastrowid
+
+        for r in item_rows:
+            conn.execute(
+                """
+                INSERT INTO order_items (order_id, name, category, quantity, approx_price, urgency, added_by)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (order_id, r["name"], r["category"], r["quantity"], r["approx_price"], r["urgency"], r["added_by"]),
+            )
+
+        if body.mark_bought:
+            ids = [r["id"] for r in item_rows]
+            placeholders = ",".join("?" for _ in ids)
+            conn.execute(
+                f"UPDATE items SET bought = 1, bought_at = ?, updated_at = ? WHERE id IN ({placeholders})",
+                (now, now, *ids),
+            )
+            for r in item_rows:
+                if not r["bought"]:
+                    record_memory(
+                        conn,
+                        name=r["name"],
+                        category=r["category"],
+                        quantity=r["quantity"],
+                        approx_price=r["approx_price"],
+                        bought_increment=1,
+                    )
+
+        version = bump_version(conn)
+        order = _fetch_order_with_items(conn, order_id)
+    return {"order": order, "version": version}
+
+
+@app.patch("/api/orders/{order_id}")
+def update_order(order_id: int, body: OrderUpdateBody, request: Request, actor: str = Depends(require_session)):
+    who = _resolve_actor(None, request, actor)
+    now = utc_now_iso()
+    with db_session() as conn:
+        existing = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="Order not found")
+
+        updates: dict[str, Any] = {}
+        fields = body.model_fields_set
+        if "title" in fields:
+            cleaned = _clean_text(body.title, 80)
+            if cleaned:
+                updates["title"] = cleaned
+        if "status" in fields and body.status:
+            new_status = "completed" if body.status.strip().lower() == "completed" else "pending"
+            updates["status"] = new_status
+            if new_status == "completed":
+                updates["completed_at"] = now
+                updates["completed_by"] = who
+            else:
+                updates["completed_at"] = None
+                updates["completed_by"] = None
+
+        if updates:
+            set_clause = ", ".join(f"{k} = ?" for k in updates)
+            conn.execute(
+                f"UPDATE orders SET {set_clause} WHERE id = ?",
+                (*updates.values(), order_id),
+            )
+        version = bump_version(conn)
+        order = _fetch_order_with_items(conn, order_id)
+    return {"order": order, "version": version}
+
+
+@app.post("/api/orders/{order_id}/readd")
+def readd_order_items(order_id: int, request: Request, actor: str = Depends(require_session)):
+    who = _resolve_actor(None, request, actor)
+    with db_session() as conn:
+        existing = conn.execute("SELECT * FROM orders WHERE id = ?", (order_id,)).fetchone()
+        if not existing:
+            raise HTTPException(status_code=404, detail="Order not found")
+        order_items = conn.execute(
+            "SELECT * FROM order_items WHERE order_id = ? ORDER BY id ASC",
+            (order_id,),
+        ).fetchall()
+
+        added: list[dict[str, Any]] = []
+        duplicates: list[dict[str, Any]] = []
+        for oi in order_items:
+            item, already = _insert_or_bump_item(
+                conn,
+                name=oi["name"],
+                category=oi["category"],
+                quantity=oi["quantity"],
+                approx_price=oi["approx_price"],
+                urgency=oi["urgency"],
+                added_by=who,
+                allow_duplicate=False,
+            )
+            if already:
+                duplicates.append(item)
+            else:
+                added.append(item)
+        version = bump_version(conn)
+    return {"added": added, "duplicates": duplicates, "version": version}
+
+
+@app.delete("/api/orders/{order_id}")
+def delete_order(order_id: int, _: str = Depends(require_session)):
+    with db_session() as conn:
+        cur = conn.execute("DELETE FROM orders WHERE id = ?", (order_id,))
+        if cur.rowcount == 0:
+            raise HTTPException(status_code=404, detail="Order not found")
+        version = bump_version(conn)
+    return {"deleted": True, "id": order_id, "version": version}
 
 
 # ── Settings, Top-Up & Export ────────────────────────────────────────

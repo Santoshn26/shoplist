@@ -1059,12 +1059,13 @@ button:active {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
   z-index: 30;
 }
 
 .tab {
+  position: relative;
   border-radius: var(--mc-radius-nav);
   display: flex;
   flex-direction: column;
@@ -1332,6 +1333,137 @@ button:active {
   border: var(--mc-border-red);
   color: var(--mc-red-soft);
   font-size: 13px;
+}
+
+/* ── Orders View ───────────────────────────────────────────── */
+
+.tab-badge {
+  position: absolute;
+  top: 5px;
+  right: 12px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--mc-radius-pill);
+  background: var(--mc-orange);
+  color: #07101f;
+  font-size: 10px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.order-card {
+  padding: 13px 14px;
+  border-radius: var(--mc-radius-card);
+  background: var(--mc-surface-warm);
+  border: var(--mc-border-orange);
+  box-shadow: var(--mc-glow-orange);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.order-card.completed {
+  background: var(--mc-surface-success);
+  border: var(--mc-border-green-soft);
+  box-shadow: none;
+}
+
+.order-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.order-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--mc-text-primary);
+}
+
+.order-meta {
+  font-size: 12px;
+  color: var(--mc-text-muted);
+  margin-top: 2px;
+}
+
+.order-total {
+  text-align: right;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--mc-orange-label);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.order-card.completed .order-total {
+  color: var(--mc-green);
+}
+
+.order-total-sub {
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--mc-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+}
+
+.order-items-box {
+  background: var(--mc-surface-inset);
+  border: var(--mc-border-hairline);
+  border-radius: 12px;
+  padding: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.order-item-row {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mc-text-secondary);
+  padding: 3px 0;
+  border-bottom: var(--mc-border-hairline);
+}
+
+.order-item-row:last-child { border-bottom: none; }
+
+.order-item-price {
+  color: var(--mc-sky-light);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.order-item-price.no-price {
+  color: var(--mc-text-subtle);
+  font-style: italic;
+  font-size: 12px;
+}
+
+.order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.order-actions .btn-commit,
+.order-actions .btn-primary,
+.order-actions .btn-secondary {
+  flex: 1;
+  min-width: 120px;
+  min-height: 42px;
+  font-size: 13px;
+}
+
+.inline-order-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
 }
 
 /* ── Collapsible Bought Drawer ─────────────────────────────── */
